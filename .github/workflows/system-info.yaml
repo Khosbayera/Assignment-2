@@ -1,0 +1,87 @@
+name: Cross-Platform System Info
+
+# Trigger workflow on push
+on:
+  push:
+
+jobs:
+  ubuntu-job:
+    name: Ubuntu System Info
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Capture Environment Info
+        run: |
+          echo "Commit SHA: $GITHUB_SHA" > system_info.txt
+          echo "Repository: $GITHUB_REPOSITORY" >> system_info.txt
+          echo "Workspace: $GITHUB_WORKSPACE" >> system_info.txt
+
+      - name: Print System Info
+        run: |
+          echo "===== Ubuntu System Info ====="
+          uname -a
+          lsb_release -a || true
+          df -h
+          free -h || true
+
+      - name: Upload System Info Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-info-ubuntu
+          path: system_info.txt
+
+  macos-job:
+    name: macOS System Info
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Capture Environment Info
+        run: |
+          echo "Commit SHA: $GITHUB_SHA" > system_info.txt
+          echo "Repository: $GITHUB_REPOSITORY" >> system_info.txt
+          echo "Workspace: $GITHUB_WORKSPACE" >> system_info.txt
+
+      - name: Print System Info
+        run: |
+          echo "===== macOS System Info ====="
+          sw_vers
+          system_profiler SPHardwareDataType
+          df -h
+
+      - name: Upload System Info Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-info-macos
+          path: system_info.txt
+
+  windows-job:
+    name: Windows System Info
+    runs-on: windows-latest
+    needs: [ubuntu-job, macos-job] # runs after others
+    if: always() # ensures it runs even if Ubuntu fails
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Capture Environment Info
+        run: |
+          echo Commit SHA: %GITHUB_SHA% > system_info.txt
+          echo Repository: %GITHUB_REPOSITORY% >> system_info.txt
+          echo Workspace: %GITHUB_WORKSPACE% >> system_info.txt
+
+      - name: Print System Info
+        run: |
+          echo ===== Windows System Info =====
+          systeminfo
+          wmic os get Caption,CSDVersion /value
+          wmic computersystem get Name,Manufacturer,Model /value
+
+      - name: Upload System Info Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-info-windows
+          path: system_info.txt
